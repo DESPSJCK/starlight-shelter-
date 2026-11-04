@@ -23,7 +23,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
   <script>
-  const LANG = localStorage.getItem('starlight_lang') || 'ko';
+  const LANG = (() => { try { return localStorage.getItem('starlight_lang') || 'ko'; } catch { return 'ko'; } })();
   function toggleLang() {
     localStorage.setItem('starlight_lang', {ko:'en',en:'zh',zh:'ja',ja:'ko'}[LANG]||'en');
     location.reload();
@@ -140,18 +140,21 @@
 
     .gb-card-msg { font-size: .84rem; color: var(--text); line-height: 1.8; }
 
-    /* ── giscus 래퍼 ── */
-    #giscus-wrap {
-      padding: 1.5rem 1.5rem 2rem;
-      background: var(--surf); border: 1px solid var(--border); border-radius: 14px;
-    }
-    .giscus-setup-notice {
-      text-align: center; padding: 2.5rem 1rem;
-      font-family: var(--mono); font-size: .62rem; color: var(--muted);
-      letter-spacing: .08em; line-height: 2;
-    }
-    .giscus-setup-notice a { color: var(--acc); text-decoration: none; }
-    .giscus-setup-notice a:hover { text-decoration: underline; }
+    #visitor-guestbook { padding: 1.5rem; background: var(--surf); border: 1px solid var(--border); border-radius: 14px; }
+    .guestbook-actions { display:flex; flex-wrap:wrap; align-items:center; gap:.75rem; }
+    .guestbook-primary { display:inline-block; padding:.7rem 1rem; color:#fff; background:#365be0; border-radius:8px; text-decoration:none; font-size:.85rem; }
+    .guestbook-primary:hover { background:#456cf3; }
+    #guestbook-help, #guestbook-status { font-size:.78rem; line-height:1.8; color:#9ca8cf; margin:1rem 0; }
+    #guestbook-messages { margin:0; gap:1rem; }
+    #guestbook-messages .gb-card-msg { white-space:pre-wrap; overflow-wrap:anywhere; }
+    #guestbook-messages .gb-card-header { flex-wrap:wrap; }
+    #guestbook-messages .gb-card-date { color:#9ca8cf; font-size:.65rem; }
+    #guestbook-messages a { color:#a6baff; }
+    #guestbook-more { margin-top:1rem; }
+    #visitor-guestbook .tbtn { color:#b0bee8; font-size:.75rem; padding:.6rem .8rem; }
+    #visitor-guestbook button:disabled { opacity:.5; cursor:wait; }
+    #visitor-guestbook [hidden] { display:none; }
+    #visitor-guestbook :focus-visible { outline:2px solid var(--gold); outline-offset:4px; }
 
     footer { text-align: center; padding: 1.5rem; margin-top: auto;
       border-top: 1px solid var(--border);
@@ -194,44 +197,26 @@
 
     <div class="gb-notice">
       <span class="gb-notice-icon">💬</span>
-      <span data-en="Comment using your GitHub account below. Your message will be visible to all visitors of Starlight Shelter.">아래에서 GitHub 계정으로 댓글을 남겨주세요. 별빛쉘터를 방문하는 모든 분들에게 공개됩니다.</span>
+      <span data-en="Leave a message using your GitHub account. Your message will be visible to all visitors of Starlight Shelter.">GitHub 계정으로 방명록에 글을 남겨주세요. 별빛쉘터를 방문하는 모든 분들에게 공개됩니다.</span>
     </div>
 
     <!-- 고정 방명록 -->
     <div class="sdiv"><span data-en="✦ FROM THE SHELTER FAMILY">✦ 쉘터 가족들의 인사</span></div>
     <div class="gb-cards" id="gb-fixed"></div>
 
-    <!-- 방문자 방명록 (giscus) -->
+    <!-- Public visitor messages are stored in the repository's guestbook thread. -->
     <div class="sdiv"><span data-en="✦ VISITOR MESSAGES">✦ 방문자 방명록</span></div>
-    <div id="giscus-wrap">
-      <!-- ✏️ giscus 설정 후 아래 script 태그로 교체하세요
-           설정 방법:
-           1. github.com/DESPSJCK/starlight-shelter- 저장소 Settings → Features → Discussions 활성화
-           2. https://github.com/apps/giscus 설치
-           3. https://giscus.app 에서 설정 생성 후 아래 div를 교체
-
-      <script src="https://giscus.app/client.js"
-        data-repo="DESPSJCK/starlight-shelter-"
-        data-repo-id="YOUR_REPO_ID"
-        data-category="Announcements"
-        data-category-id="YOUR_CATEGORY_ID"
-        data-mapping="pathname"
-        data-strict="0"
-        data-reactions-enabled="1"
-        data-emit-metadata="0"
-        data-input-position="top"
-        data-theme="dark"
-        data-lang="ko"
-        crossorigin="anonymous"
-        async>
-      </script>
-      -->
-      <div class="giscus-setup-notice">
-        💬 방문자 댓글 기능을 활성화하려면<br>
-        <a href="https://github.com/apps/giscus" target="_blank" rel="noopener">giscus 설정</a>이 필요합니다.<br><br>
-        <span style="opacity:.6;">GitHub Discussions 기반 · 무료 · 서버 불필요</span>
+    <section id="visitor-guestbook" aria-label="방문자 방명록">
+      <div class="guestbook-actions">
+        <a id="guestbook-write" class="guestbook-primary" href="https://github.com/DESPSJCK/starlight-shelter-/issues/1" target="_blank" rel="noopener noreferrer">GitHub에서 글 남기기 ↗</a>
+        <button id="guestbook-refresh" class="tbtn" type="button">새로고침</button>
       </div>
-    </div>
+      <p id="guestbook-help">글쓰기는 GitHub에서 열립니다. 로그인 후 댓글을 남기고 돌아오면 목록이 갱신됩니다. 글은 모든 방문자에게 공개됩니다.</p>
+      <p id="guestbook-status" role="status" aria-live="polite">방명록을 불러오는 중…</p>
+      <div id="guestbook-messages" class="gb-cards" aria-busy="true"></div>
+      <button id="guestbook-more" class="tbtn" type="button" hidden>이전 글 더 보기</button>
+      <noscript><p>방명록 목록을 표시하려면 JavaScript를 켜주세요. 위 링크에서 글을 읽거나 남길 수 있습니다.</p></noscript>
+    </section>
 
   </div>
 
@@ -307,5 +292,6 @@ document.addEventListener('DOMContentLoaded', () => {
   buildFixed();
 });
 </script>
+<script src="guestbook-comments.js?v=1" defer></script>
 </body>
 </html>
