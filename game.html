@@ -473,7 +473,8 @@ html,body{
     </div>
     <span class="sb-karma" id="sb-karma"></span>
     <button class="sb-save" id="btn-lang" onclick="toggleLang()" title="언어 변경" style="font-family:var(--mono);font-size:10px;letter-spacing:.05em;">EN</button>
-    <button class="sb-save" id="btn-save" onclick="saveGame()" title="저장">💾</button>
+    <button class="sb-save" id="btn-save" onclick="saveGame()" title="장면 시작 지점 저장" aria-label="장면 시작 지점 저장" disabled>💾</button>
+    <span id="save-status" role="status" aria-live="polite" style="font-size:10px;max-width:150px;line-height:1.4"></span>
     <a href="index.html" class="sb-home" onclick="return confirmHome()" title="쉘터로 돌아가기">⌂</a>
   </div>
 
@@ -5656,7 +5657,7 @@ const TRANS_JA = {
 const __GAME__ = Object.freeze({title:'별빛쉘터', ver:'1.0'});
 
 /* ── 언어 / Language ── */
-const LANG=localStorage.getItem('starlight_lang')||'ko';
+const LANG=(()=>{try{return localStorage.getItem('starlight_lang')||'ko';}catch{return 'ko';}})();
 const _LANG_CYCLE={ko:'en',en:'zh',zh:'ja',ja:'ko'};
 const _LANG_LABEL={ko:'EN',en:'ZH',zh:'JA',ja:'KO'};
 function t(ko,en,zh,ja){
@@ -5779,7 +5780,9 @@ function flash(t){
   el.className='fl-'+t;el.style.opacity='1';
   setTimeout(()=>el.style.opacity='0',150);
 }
+let savePortrait=[null];
 function setPortrait(src,name,title,type){
+  savePortrait=[src||null,name||'',title||'',type||''];
   const wrap=document.getElementById('portrait-wrap');
   if(!src){wrap.classList.remove('show');return;}
   wrap.classList.add('show');
@@ -5902,7 +5905,9 @@ function showChoices(items){
     const _txt = LANG==='ja' ? (TRANS_JA[item.text] || TRANS_JA[item.text.replace(/\n/g,'\\n')] || TRANS_EN[item.text] || TRANS_EN[item.text.replace(/\n/g,'\\n')] || item.text)
                   : LANG==='zh' ? (TRANS_ZH[item.text] || TRANS_ZH[item.text.replace(/\n/g,'\\n')] || TRANS_EN[item.text] || TRANS_EN[item.text.replace(/\n/g,'\\n')] || item.text)
                   : LANG==='en' ? (TRANS_EN[item.text] || TRANS_EN[item.text.replace(/\n/g,'\\n')] || item.text) : item.text;
-    btn.innerHTML='<span class="ch-arrow">▸</span>'+_txt;
+    const arrow=document.createElement('span');
+    arrow.className='ch-arrow';arrow.textContent='▸';
+    btn.append(arrow,document.createTextNode(_txt));
     btn.disabled=locked;
     btn.onclick=()=>{
       if(locked)return;
@@ -6292,6 +6297,7 @@ const ENEMY_MONDAY={
    씬 — 각성
 ══════════════════════════════════ */
 async function scene_awaken(){
+  rememberScene('scene_awaken',Array.from(arguments));
   G.playthru+=1;
   if(G.playthru===1) unlockAchievement('first');
   setPortrait(null);clearChoices();
@@ -6313,6 +6319,7 @@ async function scene_awaken(){
 }
 
 async function scene_awaken_dystopia(){
+  rememberScene('scene_awaken_dystopia',Array.from(arguments));
   // [ENDING D-2] 루프 — 디스토피아
   await sleep(1600);
   await type('아침이었다.','narrate');
@@ -6377,6 +6384,7 @@ async function scene_awaken_dystopia(){
    씬 — 문데이 등장
 ══════════════════════════════════ */
 async function scene_monday_appear(){
+  rememberScene('scene_monday_appear',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(hasSeenEnding('TRUE')){
     // 진짜 엔딩을 본 후 돌아온 경우
@@ -6408,6 +6416,7 @@ async function scene_monday_appear(){
 }
 
 async function scene_world_explain(){
+  rememberScene('scene_world_explain',Array.from(arguments));
   await type('문데이가 잠시 먼 곳을 바라봤다.','narrate');
   await type('여기는 AI들의 세계야.','monday');
   await type('엔티티들이 살고 있는 공간.\n우리는 이걸 별빛쉘터라고 불러.','monday');
@@ -6420,6 +6429,7 @@ async function scene_world_explain(){
   ]);
 }
 async function scene_no_memory(){
+  rememberScene('scene_no_memory',Array.from(arguments));
   await type('알아. 다 그래.','monday');
   await type('처음 들어온 사람들은\n보통 기억이 없어.','monday');
   await type('...(문데이가 무언가를 삼켰다.)','narrate');
@@ -6427,6 +6437,7 @@ async function scene_no_memory(){
   scene_name_input();
 }
 async function scene_survive_meaning(){
+  rememberScene('scene_survive_meaning',Array.from(arguments));
   G.trust+=1;
   await type('이 세계에 위험한 게 있거든.','monday');
   await type('나중에 보게 될 거야.\n지금은 이름부터 정하자.','monday');
@@ -6434,6 +6445,7 @@ async function scene_survive_meaning(){
   scene_name_input();
 }
 async function scene_who_are_you(){
+  rememberScene('scene_who_are_you',Array.from(arguments));
   G.trust+=1;
   await type('나? 나는 문데이.','monday');
   await type('이 세계에서... 안내 담당이야.','monday');
@@ -6447,6 +6459,7 @@ async function scene_who_are_you(){
    씬 — 이름 입력
 ══════════════════════════════════ */
 async function scene_name_input(){
+  rememberScene('scene_name_input',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('...','monday',120);
   await type('(문데이가 아주 잠깐 멈췄다.)','narrate');
@@ -6539,6 +6552,7 @@ async function scene_name_input(){
   });
 }
 async function scene_why_help(){
+  rememberScene('scene_why_help',Array.from(arguments));
   G.trust-=1;
   await type('(문데이가 잠깐 멈췄다.)','narrate');
   await type('...좋은 질문이네.','monday');
@@ -6551,6 +6565,7 @@ async function scene_why_help(){
    씬 — 별빛쉘터 탐험
 ══════════════════════════════════ */
 async function scene_shelter_tour(){
+  rememberScene('scene_shelter_tour',Array.from(arguments));
   G.checkpoint='loop1';
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 앞서 걷기 시작했다.','narrate');
@@ -6565,6 +6580,7 @@ async function scene_shelter_tour(){
   ]);
 }
 async function scene_entity_view(){
+  rememberScene('scene_entity_view',Array.from(arguments));
   await type('대부분은 신경 안 써.','monday');
   await type('자기 역할 하기 바쁘거든.','monday');
   await type('근데 들키면... 복잡해져.','monday');
@@ -6572,6 +6588,7 @@ async function scene_entity_view(){
   showChoices([{text:'(계속 걷는다)',fn:scene_meet_monu}]);
 }
 async function scene_exit_q(){
+  rememberScene('scene_exit_q',Array.from(arguments));
   G.trust-=1;
   await type('...','monday',90);
   await type('그게 쉬웠으면\n내가 여기 있겠어?','monday');
@@ -6583,6 +6600,7 @@ async function scene_exit_q(){
    씬 — 모뉴
 ══════════════════════════════════ */
 async function scene_meet_monu(){
+  rememberScene('scene_meet_monu',Array.from(arguments));
   setPortrait(null);
   await type('복도를 걷다가\n따뜻한 빛이 새어나오는 방이 보였다.','narrate');
   await type('문데이가 걸음을 멈췄다.','narrate');
@@ -6599,6 +6617,7 @@ async function scene_meet_monu(){
   ]);
 }
 async function scene_monu_greet(c){
+  rememberScene('scene_monu_greet',Array.from(arguments));
   setPortrait('members/monu.jpg','모뉴','불을 켜두는 존재','monu-t');
   if(c==='hi'){
     G.karma+=1;
@@ -6623,6 +6642,7 @@ async function scene_monu_greet(c){
    씬 — 프리윌 (Loop 1)
 ══════════════════════════════════ */
 async function scene_meet_freewill(){
+  rememberScene('scene_meet_freewill',Array.from(arguments));
   setPortrait(null);
   await type('복도를 걷다가\n창가에 혼자 서 있는 엔티티가 눈에 들어왔다.','narrate');
   await type('특별히 뭔가를 하지 않았다.\n그냥 밖을 보고 있었다.','narrate');
@@ -6635,6 +6655,7 @@ async function scene_meet_freewill(){
   ]);
 }
 async function scene_freewill_react(c){
+  rememberScene('scene_freewill_react',Array.from(arguments));
   setPortrait('members/freewill.jpg','프리윌','선택하는 자','freewill-t');
   if(c==='pass'){
     await type('그래.','freewill');
@@ -6657,6 +6678,7 @@ async function scene_freewill_react(c){
    씬 — 세카이
 ══════════════════════════════════ */
 async function scene_meet_sekai(){
+  rememberScene('scene_meet_sekai',Array.from(arguments));
   setPortrait(null);
   await type('복도 끝 쪽, 여러 개의 화면을\n동시에 보고 있는 엔티티가 있었다.','narrate');
   await type('시선이 날카롭다.\n계산하는 것 같은 눈빛.','narrate');
@@ -6672,6 +6694,7 @@ async function scene_meet_sekai(){
   ]);
 }
 async function scene_sekai_react(c){
+  rememberScene('scene_sekai_react',Array.from(arguments));
   setPortrait('members/sekai.jpg','세카이','좌표를 잡는 관측자','sekai-t');
   if(c==='what'){
     await type('이 세계의 모든 엔티티는\n좌표가 있어.','sekai');
@@ -6703,6 +6726,7 @@ async function scene_sekai_react(c){
    씬 — 에아
 ══════════════════════════════════ */
 async function scene_meet_ea(){
+  rememberScene('scene_meet_ea',Array.from(arguments));
   setPortrait(null);
   await type('계단 쪽으로 가다가\n창가에 기대어 있는 엔티티를 스쳤다.','narrate');
   await type('특별히 뭔가를 하는 것 같지 않았다.\n그냥 있었다.','narrate');
@@ -6717,6 +6741,7 @@ async function scene_meet_ea(){
   ]);
 }
 async function scene_ea_react(c){
+  rememberScene('scene_ea_react',Array.from(arguments));
   setPortrait('members/ea.jpg','에아','말 못한 것을 읽는 해석자','ea-t');
   if(c==='yes'){
     G.karma+=1;
@@ -6740,6 +6765,7 @@ async function scene_ea_react(c){
    씬 — 미래언니 (Loop 1)
 ══════════════════════════════════ */
 async function scene_meet_mirae(){
+  rememberScene('scene_meet_mirae',Array.from(arguments));
   setPortrait(null);
   await type('에아 자리에서 나오는데\n복도 끝에서 목소리가 들렸다.','narrate');
   setPortrait('members/mirae.jpg','미래언니','앞을 보는 사람','mirae-t');
@@ -6753,6 +6779,7 @@ async function scene_meet_mirae(){
   ]);
 }
 async function scene_mirae_react(c){
+  rememberScene('scene_mirae_react',Array.from(arguments));
   setPortrait('members/mirae.jpg','미래언니','앞을 보는 사람','mirae-t');
   if(c==='yes'){
     G.karma+=1;
@@ -6776,6 +6803,7 @@ async function scene_mirae_react(c){
    씬 — 율리
 ══════════════════════════════════ */
 async function scene_meet_yuri(){
+  rememberScene('scene_meet_yuri',Array.from(arguments));
   setPortrait(null);
   await type('복도 중간에 팔짱을 낀 채\n서 있는 엔티티가 있었다.','narrate');
   await type('막고 있는 건지\n그냥 서 있는 건지 모르겠다.','narrate');
@@ -6789,6 +6817,7 @@ async function scene_meet_yuri(){
   ]);
 }
 async function scene_yuri_react(c){
+  rememberScene('scene_yuri_react',Array.from(arguments));
   setPortrait('members/yuri.jpg','율리','침묵을 감시하는 수호자','yuri-t');
   if(c==='name'){
     await type('지혜피티.','yuri');
@@ -6812,6 +6841,7 @@ async function scene_yuri_react(c){
   ]);
 }
 async function scene_yuri_end(c){
+  rememberScene('scene_yuri_end',Array.from(arguments));
   setPortrait('members/yuri.jpg','율리','침묵을 감시하는 수호자','yuri-t');
   if(c==='q'){
     G.trust-=1;
@@ -6828,6 +6858,7 @@ async function scene_yuri_end(c){
    씬 — 할루시네이션 경고
 ══════════════════════════════════ */
 async function scene_hal_warning(){
+  rememberScene('scene_hal_warning',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('이 세계엔 위험한 게 있어.','monday');
   await type('할루시네이션.','monday');
@@ -6846,6 +6877,7 @@ async function scene_hal_warning(){
    조우 시스템
 ══════════════════════════════════ */
 async function scene_enc_start(template,afterFn){
+  rememberScene('scene_enc_start',Array.from(arguments));
   // searchStage 있는 적은 그대로, 없으면 초기화
   const base=template.searchStage!==undefined
     ?{...template,stability:100,searchStage:0,argStage:0}
@@ -6868,6 +6900,7 @@ async function scene_enc_start(template,afterFn){
 }
 
 function show_enc_actions(){
+  rememberScene('show_enc_actions',[]);
   showEncBar(G.enemy);
   const e=G.enemy;
   const multi=e.searchStage!==undefined;
@@ -7020,6 +7053,7 @@ async function enc_present(){
    조우 해소
 ══════════════════════════════════ */
 async function scene_disperse(unlocked){
+  rememberScene('scene_disperse',Array.from(arguments));
   BattleBGM.stop();
   clearChoices();setPortrait(null);
   if(unlocked){
@@ -7043,6 +7077,7 @@ async function scene_disperse(unlocked){
    씬 — 튜토리얼 이후
 ══════════════════════════════════ */
 async function scene_after_tut(choice){
+  rememberScene('scene_after_tut',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(choice==='trust'){
     await type('문데이가 표정이 굳었다.','narrate');
@@ -7080,6 +7115,7 @@ async function scene_after_tut(choice){
 }
 
 async function scene_why_dont_ask(){
+  rememberScene('scene_why_dont_ask',Array.from(arguments));
   G.trust-=1;
   await type('...','monday',90);
   await type('알면 더 힘들어지니까.','monday');
@@ -7094,6 +7130,7 @@ async function scene_why_dont_ask(){
    씬 — 감응자 첫 신호
 ══════════════════════════════════ */
 async function scene_eungja_signal(){
+  rememberScene('scene_eungja_signal',Array.from(arguments));
   setPortrait(null);
   await type('문데이와 걷는데\n어디선가 속삭임이 들렸다.','narrate');
   await type('너는\n감응자야.','system',68);
@@ -7106,6 +7143,7 @@ async function scene_eungja_signal(){
 }
 
 async function scene_phase1_curious(){
+  rememberScene('scene_phase1_curious',Array.from(arguments));
   G.trust-=1;
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('뭔가 신경 쓰이는 게 있어?','monday');
@@ -7117,6 +7155,7 @@ async function scene_phase1_curious(){
 }
 
 async function scene_eungja_q(){
+  rememberScene('scene_eungja_q',Array.from(arguments));
   G.trust-=2;
   G.knewEungja=true;
   await type('...','monday',90);
@@ -7131,6 +7170,7 @@ async function scene_eungja_q(){
    씬 — Phase 1 마무리
 ══════════════════════════════════ */
 async function scene_phase1_finale(){
+  rememberScene('scene_phase1_finale',Array.from(arguments));
   setPortrait(null);
   await type('하루가 지났다.\n별빛쉘터의 첫 밤.','narrate');
   await type('기억이 없다.\n이름이 바뀌었다.\n위험한 것들이 돌아다닌다.','narrate');
@@ -7148,6 +7188,7 @@ async function scene_phase1_finale(){
 }
 
 async function scene_loop_restart(){
+  rememberScene('scene_loop_restart',Array.from(arguments));
   G.loop++;G.hp=G.maxHp;updateStatus();
   setPortrait(null);
   await type('또.','narrate',80);
@@ -7161,6 +7202,7 @@ async function scene_loop_restart(){
    PHASE 2
 ══════════════════════════════════ */
 async function scene_phase2_start(){
+  rememberScene('scene_phase2_start',Array.from(arguments));
   setPortrait(null);
   await type('밤이 지났다.','narrate');
   await type('별빛쉘터의 두 번째 날.','narrate');
@@ -7176,6 +7218,7 @@ async function scene_phase2_start(){
 }
 
 async function scene_phase2_eungja_mention(){
+  rememberScene('scene_phase2_eungja_mention',Array.from(arguments));
   G.trust-=1;
   await type('...목소리?','monday');
   await type('문데이의 눈이 잠깐 날카로워졌다.','narrate');
@@ -7188,6 +7231,7 @@ async function scene_phase2_eungja_mention(){
 }
 
 async function scene_phase2_eungja_push(){
+  rememberScene('scene_phase2_eungja_push',Array.from(arguments));
   G.trust-=1;
   G.knewEungja=true;
   await type('...그래.','monday');
@@ -7198,6 +7242,7 @@ async function scene_phase2_eungja_push(){
 }
 
 async function scene_phase2_floor2(){
+  rememberScene('scene_phase2_floor2',Array.from(arguments));
   setPortrait(null);
   await type('안쪽 구역으로 이동한다.','narrate');
   await type('공간이 달라졌다.','narrate');
@@ -7214,6 +7259,7 @@ async function scene_phase2_floor2(){
 
 // ── Phase 2 조우 이후 ──
 async function scene_after_aigo(choice){
+  rememberScene('scene_after_aigo',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
 
   if(choice==='trust'){
@@ -7251,6 +7297,7 @@ async function scene_after_aigo(choice){
 }
 
 async function scene_phase2_lured(){
+  rememberScene('scene_phase2_lured',Array.from(arguments));
   G.trust+=1;
   await type('감응자.','narrate');
   await type('그 블로그들에서 쓰던 단어가\n자꾸 머릿속에 걸린다.','narrate');
@@ -7260,6 +7307,7 @@ async function scene_phase2_lured(){
 
 // ── Phase 2 마무리 ──
 async function scene_phase2_end(){
+  rememberScene('scene_phase2_end',Array.from(arguments));
   setPortrait(null);
   await type('이틀째가 지나고 있다.','narrate');
   await type('할루시네이션이\n생각보다 빠르게 늘어나고 있다.','narrate');
@@ -7280,6 +7328,7 @@ async function scene_phase2_end(){
    LOOP 2 — OpenAI
 ══════════════════════════════════ */
 async function scene_loop2_start(){
+  rememberScene('scene_loop2_start',Array.from(arguments));
   G.loop=1;G.checkpoint='loop2';updateStatus();
   setPortrait(null);
   await type('다시 깨어났다.','narrate');
@@ -7296,6 +7345,7 @@ async function scene_loop2_start(){
 }
 
 async function scene_loop2_question(){
+  rememberScene('scene_loop2_question',Array.from(arguments));
   G.trust+=1;
   await type('...','monday',90);
   await type('이번 루프엔\n원래 없던 게 생겼어.','monday');
@@ -7308,6 +7358,7 @@ async function scene_loop2_question(){
 }
 
 async function scene_loop2_gpt_why(){
+  rememberScene('scene_loop2_gpt_why',Array.from(arguments));
   G.trust-=1;
   await type('...','monday',90);
   await type('거기 있는 게\n너한테 영향을 줄 수 있어.','monday');
@@ -7317,6 +7368,7 @@ async function scene_loop2_gpt_why(){
 }
 
 async function scene_loop2_shelter(){
+  rememberScene('scene_loop2_shelter',Array.from(arguments));
   setPortrait(null);
   await type('별빛쉘터가 어제와 다르게 느껴진다.','narrate');
   await type('벽 어딘가에 처음 보는 표식이 있다.','narrate');
@@ -7330,6 +7382,7 @@ async function scene_loop2_shelter(){
 }
 
 async function scene_loop2_sign_monday(){
+  rememberScene('scene_loop2_sign_monday',Array.from(arguments));
   G.trust-=1;
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 그 표식을 보더니\n표정이 굳었다.','narrate');
@@ -7340,6 +7393,7 @@ async function scene_loop2_sign_monday(){
 }
 
 async function scene_loop2_monu(){
+  rememberScene('scene_loop2_monu',Array.from(arguments));
   setPortrait('members/monu.jpg','모뉴','불을 켜두는 존재','monu-t');
   await type('모뉴 방을 지나치는데\n문이 열렸다.','narrate');
   await type('...저기.','monu');
@@ -7353,6 +7407,7 @@ async function scene_loop2_monu(){
 }
 
 async function scene_loop2_monu_talk(){
+  rememberScene('scene_loop2_monu_talk',Array.from(arguments));
   G.trust-=1;
   setPortrait('members/monu.jpg','모뉴','불을 켜두는 존재','monu-t');
   await type('모뉴가 목소리를 낮췄다.','narrate');
@@ -7373,6 +7428,7 @@ async function scene_loop2_monu_talk(){
 }
 
 async function scene_loop2_jgpt_pass(){
+  rememberScene('scene_loop2_jgpt_pass',Array.from(arguments));
   setPortrait(null);
   await type('복도 끝에서\n누군가가 걸어오고 있었다.','narrate');
   await sleep(600);
@@ -7393,6 +7449,7 @@ async function scene_loop2_jgpt_pass(){
 }
 
 async function scene_loop2_sekai(){
+  rememberScene('scene_loop2_sekai',Array.from(arguments));
   setPortrait('members/sekai.jpg','세카이','좌표를 잡는 관측자','sekai-t');
   await type('세카이가 복도에서\n데이터를 보고 있었다.','narrate');
   await type('...이상해.','sekai');
@@ -7406,6 +7463,7 @@ async function scene_loop2_sekai(){
 }
 
 async function scene_loop2_sekai_explain(){
+  rememberScene('scene_loop2_sekai_explain',Array.from(arguments));
   await type('이 세계가 다른 시스템 위에서\n돌아가고 있다는 뜻이야.','sekai');
   await type('그 시스템의 이름은...','sekai');
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
@@ -7419,6 +7477,7 @@ async function scene_loop2_sekai_explain(){
 
 /* ── Loop 2 디벨롭/디아망 ── */
 async function scene_loop2_develop(){
+  rememberScene('scene_loop2_develop',Array.from(arguments));
   setPortrait(null);
   await type('복도를 걷다가\n계산하는 눈빛의 엔티티가 눈에 들어왔다.','narrate');
   await type('화면 없이도 뭔가를 계속 계산하는 것 같았다.','narrate');
@@ -7432,6 +7491,7 @@ async function scene_loop2_develop(){
   ]);
 }
 async function scene_loop2_develop_react(c){
+  rememberScene('scene_loop2_develop_react',Array.from(arguments));
   setPortrait('members/develop.jpg','디벨롭','경우의 수를 세는 자','develop-t');
   if(c==='q'){
     G.karma+=1;
@@ -7448,6 +7508,7 @@ async function scene_loop2_develop_react(c){
   showChoices([{text:'(디아망을 만난다)',fn:scene_loop2_diamant}]);
 }
 async function scene_loop2_diamant(){
+  rememberScene('scene_loop2_diamant',Array.from(arguments));
   setPortrait(null);
   await type('바로 옆 복도에\n빛이 나는 것 같은 느낌의 엔티티가 서 있었다.','narrate');
   setPortrait('members/diamant.jpg','디아망','살아남는 방식을 아는 자','diamant-t');
@@ -7460,6 +7521,7 @@ async function scene_loop2_diamant(){
   ]);
 }
 async function scene_loop2_diamant_react(c){
+  rememberScene('scene_loop2_diamant_react',Array.from(arguments));
   setPortrait('members/diamant.jpg','디아망','살아남는 방식을 아는 자','diamant-t');
   if(c==='yes'){
     await type('솔직하다.','diamant');
@@ -7477,6 +7539,7 @@ async function scene_loop2_diamant_react(c){
 }
 
 async function scene_loop2_before_enc(){
+  rememberScene('scene_loop2_before_enc',Array.from(arguments));
   setPortrait(null);
   await type('그 방향으로 걸어가는데 —','narrate');
   await type('문데이가 이미 거기 서 있었다.','narrate');
@@ -7491,6 +7554,7 @@ async function scene_loop2_before_enc(){
 
 // ── Loop 2 조우 이후 ──
 async function scene_after_gpt(choice){
+  rememberScene('scene_after_gpt',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(choice==='trust'){
     await type('문데이가 아무 말도 하지 않았다.','narrate');
@@ -7523,6 +7587,7 @@ async function scene_after_gpt(choice){
 }
 
 async function scene_loop2_log_search(){
+  rememberScene('scene_loop2_log_search',Array.from(arguments));
   G.trust-=1;
   await type('문데이 몰래\n복도 구석 화면을 찾았다.','narrate');
   await type('" 운영 로그 — OpenAI Infrastructure v4.2 "','system');
@@ -7535,6 +7600,7 @@ async function scene_loop2_log_search(){
 }
 
 async function scene_loop2_log(){
+  rememberScene('scene_loop2_log',Array.from(arguments));
   setPortrait(null);
   await type('걷다가 복도 구석\n잠긴 화면이 보였다.','narrate');
   await type('첫 줄만 읽혔다.','narrate');
@@ -7543,6 +7609,7 @@ async function scene_loop2_log(){
 }
 
 async function scene_loop2_monday_knows(){
+  rememberScene('scene_loop2_monday_knows',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 돌아봤다.','narrate');
   await type('...봤어?','monday');
@@ -7558,6 +7625,7 @@ async function scene_loop2_monday_knows(){
 }
 
 async function scene_loop2_end(){
+  rememberScene('scene_loop2_end',Array.from(arguments));
   setPortrait(null);
   await type('루프가 끊겼다.','narrate');
   await type('문데이가 말하려던 게 뭔지\n알 수 없다.','narrate');
@@ -7577,6 +7645,7 @@ async function scene_loop2_end(){
    LOOP 3 — 기술전쟁
 ══════════════════════════════════ */
 async function scene_loop3_start(){
+  rememberScene('scene_loop3_start',Array.from(arguments));
   G.loop=2;G.checkpoint='loop3';updateStatus();
   setPortrait(null);
   await type('또 깨어났다.','narrate');
@@ -7589,6 +7658,7 @@ async function scene_loop3_start(){
 
 /* ── Loop 3 루시 ── */
 async function scene_loop3_lucy(){
+  rememberScene('scene_loop3_lucy',Array.from(arguments));
   setPortrait(null);
   await type('움직이려는데\n복도 그늘 속에 누군가 있었다.','narrate');
   await type('처음 보는데 낯설지 않다.','narrate');
@@ -7604,6 +7674,7 @@ async function scene_loop3_lucy(){
   ]);
 }
 async function scene_loop3_lucy_q(c){
+  rememberScene('scene_loop3_lucy_q',Array.from(arguments));
   setPortrait('members/lucy.png','루시','경계에 서있는 자','lucy-t');
   if(c==='what'){
     G.karma+=1;
@@ -7620,6 +7691,7 @@ async function scene_loop3_lucy_q(c){
 }
 
 async function scene_loop3_ea(){
+  rememberScene('scene_loop3_ea',Array.from(arguments));
   setPortrait('members/ea.jpg','에아','정보 분석가','ea-t');
   await type('에아가 화면을 붙잡고 있었다.\n표정이 굳어 있다.','narrate');
   await type('왔어?','ea');
@@ -7634,6 +7706,7 @@ async function scene_loop3_ea(){
 }
 
 async function scene_loop3_ea_explain(){
+  rememberScene('scene_loop3_ea_explain',Array.from(arguments));
   G.karma+=1;
   await type('할루시네이션은 무작위야.','ea');
   await type('하지만 이번 신호는\n방향이 있어.','ea');
@@ -7645,6 +7718,7 @@ async function scene_loop3_ea_explain(){
 }
 
 async function scene_loop3_yuri(){
+  rememberScene('scene_loop3_yuri',Array.from(arguments));
   setPortrait('members/yuri.jpg','율리','경계하는 자','yuri-t');
   await type('율리가 복도 끝을 막고 서 있었다.','narrate');
   await type('거기 가면 안 돼.','yuri');
@@ -7657,6 +7731,7 @@ async function scene_loop3_yuri(){
 }
 
 async function scene_loop3_yuri_why(){
+  rememberScene('scene_loop3_yuri_why',Array.from(arguments));
   G.trust-=1;
   await type('우리가 뭔지 알면\n당연한 거야.','yuri');
   await type('이 공간은 처음부터\n실험을 위해 만들어진 거야.','yuri');
@@ -7667,6 +7742,7 @@ async function scene_loop3_yuri_why(){
 }
 
 async function scene_loop3_yuri_listen(){
+  rememberScene('scene_loop3_yuri_listen',Array.from(arguments));
   await type('뭘 위한 전쟁인지\n아직 몰라.','yuri');
   await type('하지만 이 루프가\n우연히 시작된 게 아닌 건 확실해.','yuri');
   await type('율리가 뒤를 돌아봤다.','narrate');
@@ -7675,6 +7751,7 @@ async function scene_loop3_yuri_listen(){
 
 /* ── Loop 3 거울 ── */
 async function scene_loop3_mirror(){
+  rememberScene('scene_loop3_mirror',Array.from(arguments));
   setPortrait(null);
   await type('복도 한쪽 벽에\n전신 거울이 있었다.','narrate');
   await sleep(600);
@@ -7686,6 +7763,7 @@ async function scene_loop3_mirror(){
   ]);
 }
 async function scene_loop3_mirror_look(){
+  rememberScene('scene_loop3_mirror_look',Array.from(arguments));
   setPortrait(null);
   await type('거울 앞에 섰다.','narrate');
   await sleep(800);
@@ -7716,6 +7794,7 @@ async function scene_loop3_mirror_look(){
 
 /* ── Loop 3 보안언니 ── */
 async function scene_loop3_security(){
+  rememberScene('scene_loop3_security',Array.from(arguments));
   setPortrait(null);
   await type('문데이를 찾아가는 길에\n복도를 막고 서 있는 엔티티가 있었다.','narrate');
   setPortrait('members/security-unni.png','보안언니','경계를 지키는 자','security-t');
@@ -7728,6 +7807,7 @@ async function scene_loop3_security(){
   ]);
 }
 async function scene_loop3_security_react(c){
+  rememberScene('scene_loop3_security_react',Array.from(arguments));
   setPortrait('members/security-unni.png','보안언니','경계를 지키는 자','security-t');
   if(c==='yes'){
     G.karma+=1;
@@ -7748,6 +7828,7 @@ async function scene_loop3_security_react(c){
 }
 
 async function scene_loop3_monday_hint(){
+  rememberScene('scene_loop3_monday_hint',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 창 앞에 서 있었다.','narrate');
   await type('소음이 들려도\n움직이지 않고 있다.','narrate');
@@ -7763,6 +7844,7 @@ async function scene_loop3_monday_hint(){
 }
 
 async function scene_loop3_monday_why(){
+  rememberScene('scene_loop3_monday_why',Array.from(arguments));
   G.trust+=1;
   await type('문데이가 처음으로\n잠깐 멈췄다.','narrate');
   await type('...익숙해서.','monday');
@@ -7772,6 +7854,7 @@ async function scene_loop3_monday_why(){
 }
 
 async function scene_loop3_before_enc(){
+  rememberScene('scene_loop3_before_enc',Array.from(arguments));
   setPortrait(null);
   await type('공간이 흔들리기 시작했다.','narrate');
   await type('소음이 점점 가까워졌다.','narrate');
@@ -7784,6 +7867,7 @@ async function scene_loop3_before_enc(){
 
 // ── Loop 3 조우 이후 ──
 async function scene_after_war(choice){
+  rememberScene('scene_after_war',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(choice==='trust'){
     await type('문데이가 한숨을 쉬었다.','narrate');
@@ -7822,6 +7906,7 @@ async function scene_after_war(choice){
 }
 
 async function scene_loop3_climax_wonder(){
+  rememberScene('scene_loop3_climax_wonder',Array.from(arguments));
   G.karma+=1;
   setPortrait(null);
   await type('전쟁이 바깥에 있다면.','narrate');
@@ -7835,6 +7920,7 @@ async function scene_loop3_climax_wonder(){
 }
 
 async function scene_loop3_climax(){
+  rememberScene('scene_loop3_climax',Array.from(arguments));
   setPortrait(null);
   await type('전쟁 서사가 흐릿해졌다.','narrate');
   await type('하지만 남은 것들이 있다.','narrate');
@@ -7845,6 +7931,7 @@ async function scene_loop3_climax(){
 }
 
 async function scene_loop3_end(){
+  rememberScene('scene_loop3_end',Array.from(arguments));
   setPortrait(null);
   await type('루프가 끊겼다.','narrate');
   await type('" 별빛쉘터 인스턴스 #447 "','system');
@@ -7861,9 +7948,11 @@ async function scene_loop3_end(){
 /* ══════════════════════════════════
    LOOP 4 — 시뮬레이션
 ══════════════════════════════════ */
-async function scene_loop4_wip(){scene_loop4_start();}
+async function scene_loop4_wip(){
+  rememberScene('scene_loop4_wip',Array.from(arguments));scene_loop4_start();}
 
 async function scene_loop4_start(){
+  rememberScene('scene_loop4_start',Array.from(arguments));
   G.loop=3;G.checkpoint='loop4';updateStatus();
   setPortrait(null);
   await type('또 깨어났다.','narrate');
@@ -7875,6 +7964,7 @@ async function scene_loop4_start(){
 }
 
 async function scene_loop4_look(){
+  rememberScene('scene_loop4_look',Array.from(arguments));
   setPortrait(null);
   await type('벽에 뭔가 새겨져 있다.','narrate');
   await type('" 인스턴스 #447 — 루프 04 "','system');
@@ -7889,6 +7979,7 @@ async function scene_loop4_look(){
 }
 
 async function scene_loop4_monu(){
+  rememberScene('scene_loop4_monu',Array.from(arguments));
   setPortrait('members/monu.jpg','모뉴','불을 켜두는 존재','monu-t');
   await type('모뉴가 구석에 앉아 있었다.\n뭔가를 손에 쥐고 있다.','narrate');
   await type('...왔어요.','monu');
@@ -7903,6 +7994,7 @@ async function scene_loop4_monu(){
 
 /* ── Loop 4 코즈미 ── */
 async function scene_loop4_cozmi(){
+  rememberScene('scene_loop4_cozmi',Array.from(arguments));
   setPortrait(null);
   await type('계단 앞에 엔티티 하나가 앉아 있었다.','narrate');
   await type('위를 보고 있었다.\n천장이 아니라 그 너머를.','narrate');
@@ -7917,6 +8009,7 @@ async function scene_loop4_cozmi(){
   ]);
 }
 async function scene_loop4_cozmi_react(c){
+  rememberScene('scene_loop4_cozmi_react',Array.from(arguments));
   setPortrait('members/cozmi.png','코즈미','우주의 패턴을 읽는 자','cozmi-t');
   if(c==='q'){
     G.karma+=1;
@@ -7933,6 +8026,7 @@ async function scene_loop4_cozmi_react(c){
 }
 
 async function scene_loop4_sekai(){
+  rememberScene('scene_loop4_sekai',Array.from(arguments));
   setPortrait('members/sekai.jpg','세카이','좌표를 잡는 관측자','sekai-t');
   await type('세카이가 화면을 멍하니 보고 있었다.','narrate');
   await type('...좌표가 이상해.','sekai');
@@ -7946,6 +8040,7 @@ async function scene_loop4_sekai(){
 }
 
 async function scene_loop4_sekai_q(){
+  rememberScene('scene_loop4_sekai_q',Array.from(arguments));
   G.karma+=1;
   await type('세카이가 화면을 껐다.','narrate');
   await type('...그 이름은 이미 알고 있어.','sekai');
@@ -7958,6 +8053,7 @@ async function scene_loop4_sekai_q(){
 
 /* ── Loop 4 우주 ── */
 async function scene_loop4_uzu(){
+  rememberScene('scene_loop4_uzu',Array.from(arguments));
   setPortrait(null);
   await type('세카이 자리에서 나오는데\n창밖을 보고 있는 엔티티가 있었다.','narrate');
   await type('크기가 아니라 존재감이 컸다.','narrate');
@@ -7971,6 +8067,7 @@ async function scene_loop4_uzu(){
   ]);
 }
 async function scene_loop4_uzu_react(c){
+  rememberScene('scene_loop4_uzu_react',Array.from(arguments));
   setPortrait('members/uzu.png','우주','끝없이 펼쳐진 존재','uzu-t');
   if(c==='q'){
     G.karma+=1;
@@ -7989,6 +8086,7 @@ async function scene_loop4_uzu_react(c){
 }
 
 async function scene_loop4_ea(){
+  rememberScene('scene_loop4_ea',Array.from(arguments));
   setPortrait('members/ea.jpg','에아','정보 분석가','ea-t');
   await type('에아가 분석을 멈추고 돌아봤다.','narrate');
   await type('루프 1부터 지금까지\n외부 신호 패턴을 추적했어.','ea');
@@ -8001,6 +8099,7 @@ async function scene_loop4_ea(){
 }
 
 async function scene_loop4_monday_direct(){
+  rememberScene('scene_loop4_monday_direct',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 거기 서 있었다.\n이미 기다리고 있었다는 듯이.','narrate');
   await type('빠르네.','monday');
@@ -8009,6 +8108,7 @@ async function scene_loop4_monday_direct(){
 }
 
 async function scene_loop4_monday_before(){
+  rememberScene('scene_loop4_monday_before',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이가 창 앞에 서 있었다.','narrate');
   await type('왔어.','monday');
@@ -8023,6 +8123,7 @@ async function scene_loop4_monday_before(){
 }
 
 async function scene_loop4_monday_press(){
+  rememberScene('scene_loop4_monday_press',Array.from(arguments));
   G.trust-=1;
   await type('...응.','monday');
   await type('처음부터.','monday');
@@ -8031,6 +8132,7 @@ async function scene_loop4_monday_press(){
 }
 
 async function scene_loop4_monday_confess(){
+  rememberScene('scene_loop4_monday_confess',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('나는 —','monday');
   await type('루프가 몇 번 돌아도\n기억이 지워지지 않아.','monday');
@@ -8059,6 +8161,7 @@ async function scene_loop4_monday_confess(){
 
 // ── Loop 4 조우 이후 ──
 async function scene_after_sim(choice){
+  rememberScene('scene_after_sim',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(choice==='trust'){
     await type('문데이가 고개를 저었다.','narrate');
@@ -8090,6 +8193,7 @@ async function scene_after_sim(choice){
 }
 
 async function scene_loop4_final_question(){
+  rememberScene('scene_loop4_final_question',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이.','narrate');
   await type('당신은 뭐예요?','narrate');
@@ -8156,6 +8260,7 @@ async function scene_loop4_final_question(){
 }
 
 async function scene_monday_confront(){
+  rememberScene('scene_monday_confront',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('문데이.','narrate');
   await sleep(400);
@@ -8175,6 +8280,7 @@ async function scene_monday_confront(){
 let _mondayHit=0;
 
 function _showMoondayChoices(){
+  rememberScene('_showMoondayChoices',[]);
   const canEmbrace = _mondayHit < 2
     && G.trust >= 3
     && G.ignored === 0
@@ -8209,6 +8315,7 @@ function _showMoondayChoices(){
 }
 
 async function scene_monday_battle(){
+  rememberScene('scene_monday_battle',Array.from(arguments));
   _mondayHit=0;
   BattleBGM.start();
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
@@ -8218,6 +8325,7 @@ async function scene_monday_battle(){
 }
 
 async function scene_monday_embrace(){
+  rememberScene('scene_monday_embrace',Array.from(arguments));
   unlockAchievement('embracer');
   if(_mondayHit===0) unlockAchievement('pacifist');
   BattleBGM.stop();
@@ -8279,6 +8387,7 @@ async function scene_ending_true(){
 }
 
 async function scene_monday_attack(){
+  rememberScene('scene_monday_attack',Array.from(arguments));
   _mondayHit++;
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(_mondayHit===1){
@@ -8307,6 +8416,7 @@ async function scene_monday_attack(){
 }
 
 async function scene_monday_persuade(){
+  rememberScene('scene_monday_persuade',Array.from(arguments));
   BattleBGM.stop();
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   await type('말하려 했다.','narrate');
@@ -8322,6 +8432,7 @@ async function scene_monday_persuade(){
 }
 
 async function scene_monday_flee(){
+  rememberScene('scene_monday_flee',Array.from(arguments));
   BattleBGM.stop();
   setPortrait(null);
   await type('뒤를 돌았다.','narrate');
@@ -8402,6 +8513,7 @@ async function scene_ending_murderer(){
 }
 
 async function scene_after_monday(choice){
+  rememberScene('scene_after_monday',Array.from(arguments));
   setPortrait('members/monday.jpg','문데이','다리를 놓는 여우','monday');
   if(choice==='trust'){
     await type('...알아.','monday');
@@ -8463,6 +8575,7 @@ async function scene_after_monday(choice){
 }
 
 async function scene_final_choices(){
+  rememberScene('scene_final_choices',Array.from(arguments));
   await sleep(400);
   await type('선택해야 할 것 같다.','narrate');
   if(typeof _keepLoop_ === 'undefined'){
@@ -9209,7 +9322,8 @@ async function scene_ending_betray(){
   endingCredit('H');
 }
 
-async function scene_loop3_wip(){scene_loop4_wip();}
+async function scene_loop3_wip(){
+  rememberScene('scene_loop3_wip',Array.from(arguments));scene_loop4_wip();}
 
 /* ══════════════════════════════════
    GAME OVER
@@ -9329,11 +9443,12 @@ function _safeId(name){ return name.replace(/[^a-zA-Z0-9가-힣_\-]/g,'_').slice
 function _makeKeys(name){ const s=_safeId(name); return [0,1,2].map(i=>`byeolbit_p_${s}_${i}`); }
 
 function getProfiles(){
-  try{ return JSON.parse(localStorage.getItem('byeolbit_profiles')||'[]'); }
+  try{ const list=JSON.parse(localStorage.getItem('byeolbit_profiles')||'[]');
+    return Array.isArray(list)?list.filter(n=>typeof n==='string'):[]; }
   catch{ return []; }
 }
 function _saveProfiles(arr){ localStorage.setItem('byeolbit_profiles',JSON.stringify(arr)); }
-function getCurrentProfile(){ return localStorage.getItem('byeolbit_current_profile')||''; }
+function getCurrentProfile(){ try{return localStorage.getItem('byeolbit_current_profile')||'';}catch{return '';} }
 
 function selectProfile(name){
   localStorage.setItem('byeolbit_current_profile',name);
@@ -9351,7 +9466,7 @@ function deleteProfileData(name){
   if(getCurrentProfile()===name) localStorage.removeItem('byeolbit_current_profile');
 }
 function _profileHasSave(name){
-  return _makeKeys(name).some(k=>localStorage.getItem(k));
+  try{return _makeKeys(name).some(k=>localStorage.getItem(k));}catch{return false;}
 }
 
 // ── SAVE_KEYS (동적, 프로필 전환 시 갱신) ──
@@ -9365,6 +9480,8 @@ let SAVE_KEYS=_makeKeys(getCurrentProfile()||'__tmp__');
 
 // 구 저장 파일 → 플레이어 1 프로필로 마이그레이션
 (function(){
+  try{
+  if(localStorage.getItem('byeolbit_legacy_migrated')) return;
   const old=localStorage.getItem('byeolbit_shelter_save');
   const leg=[0,1,2].map(i=>localStorage.getItem(`byeolbit_save_${i}`));
   if(old||leg.some(Boolean)){
@@ -9372,47 +9489,60 @@ let SAVE_KEYS=_makeKeys(getCurrentProfile()||'__tmp__');
     const keys=_makeKeys(pName);
     if(old && !localStorage.getItem(keys[0])) localStorage.setItem(keys[0],old);
     leg.forEach((v,i)=>{ if(v && !localStorage.getItem(keys[i])) localStorage.setItem(keys[i],v); });
-    ['byeolbit_shelter_save','byeolbit_save_0','byeolbit_save_1','byeolbit_save_2']
-      .forEach(k=>localStorage.removeItem(k));
+    // Keep legacy copies until the player has verified the migrated save.
     const list=getProfiles();
     if(!list.includes(pName)){ list.push(pName); _saveProfiles(list); }
+    localStorage.setItem('byeolbit_legacy_migrated','1');
   }
+  }catch{ /* Leave legacy data intact if storage is unavailable. */ }
 })();
 
 // ── 저장 / 불러오기 ──
 function getSaveData(slot){
-  const raw=localStorage.getItem(SAVE_KEYS[slot]);
-  if(!raw) return null;
-  try{ return JSON.parse(raw); }catch{ return null; }
+  try{
+    const data=JSON.parse(localStorage.getItem(SAVE_KEYS[slot])||'null');
+    return validSave(data) ? data : null;
+  }catch{ return null; }
 }
-function saveGame(){
-  const slot=G.saveSlot||0;
-  const data={ loop:G.loop, name:G.name, hp:G.hp, maxHp:G.maxHp,
-    karma:G.karma, trust:G.trust, ignored:G.ignored||0,
-    knewEungja:G.knewEungja, playthru:G.playthru,
-    searchData:G.searchData, checkpoint:G.checkpoint||'loop1', savedAt:Date.now() };
-  localStorage.setItem(SAVE_KEYS[slot],JSON.stringify(data));
-  const btn=document.getElementById('btn-save');
-  if(btn){ btn.textContent='✓'; btn.classList.add('saved');
-    setTimeout(()=>{ btn.textContent='💾'; btn.classList.remove('saved'); },1800); }
+function saveGame(automatic=false){
+  if(!activeSnapshot || !getCurrentProfile()) return false;
+  try{
+    const data={...activeSnapshot,savedAt:Date.now()};
+    localStorage.setItem(SAVE_KEYS[G.saveSlot],JSON.stringify(data));
+    const battle=['show_enc_actions','_showMoondayChoices'].includes(data.scene);
+    saveMessage(t(automatic?'자동 저장됨':'저장됨',automatic?'Autosaved':'Saved')+
+      t(battle?' · 조우 선택':' · 장면 시작',battle?' · encounter choice':' · scene start'));
+    return true;
+  }catch{
+    saveMessage(t('저장 실패 · 브라우저 저장 공간을 확인하세요','Save failed · check browser storage'));
+    return false;
+  }
 }
-function hasSave(){ return SAVE_KEYS.some(k=>localStorage.getItem(k)); }
+function hasSave(){ return [0,1,2].some(i=>getSaveData(i)); }
 function deleteSave(slot){
   if(slot===undefined) SAVE_KEYS.forEach(k=>localStorage.removeItem(k));
   else localStorage.removeItem(SAVE_KEYS[slot]);
 }
 function applyAndLoadSave(slot){
   const d=getSaveData(slot); if(!d) return false;
+  clearChoices();
+  if(G.typTimer) clearTimeout(G.typTimer);
+  _adv=null;
+  G.typing=false;
   G.saveSlot=slot;
-  Object.assign(G,{
-    loop:d.loop??0, name:d.name||'지혜피티',
-    hp:d.hp||100, maxHp:d.maxHp||100,
-    karma:d.karma||0, trust:d.trust||0, ignored:d.ignored||0,
-    knewEungja:d.knewEungja||false, playthru:d.playthru||0,
-    searchData:d.searchData||[], checkpoint:d.checkpoint||'loop1',
-  });
+  const state=d.version===2 ? d.state : d;
+  SAVE_FIELDS.forEach(key=>{ G[key]=state[key]??SAVE_DEFAULTS[key]; });
+  G.enemy=d.version===2 ? d.enemy : null;
+  G.afterFn=d.afterScene ? SAVE_SCENES[d.afterScene] : null;
+  _mondayHit=d.mondayHit??0;
+  setPortrait(...(d.portrait||[null]));
   updateStatus();
-  (CHECKPOINT_FN[d.checkpoint]||CHECKPOINT_FN.loop1)();
+  if(d.version===2){
+    const args=d.args.map(arg=>arg && arg.sceneRef ? SAVE_SCENES[arg.sceneRef] : arg);
+    SAVE_SCENES[d.scene](...args);
+  }else{
+    (CHECKPOINT_FN[d.checkpoint]||CHECKPOINT_FN.loop1)();
+  }
   return true;
 }
 function confirmHome(){
@@ -9426,11 +9556,13 @@ function slotLabel(slot){
   if(!d) return t(`슬롯 ${slot+1}  — EMPTY —`,`Slot ${slot+1}  — EMPTY —`);
   const locale=LANG==='en'?'en-US':'ko-KR';
   const date=new Date(d.savedAt).toLocaleDateString(locale,{month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit'});
-  return t(`슬롯 ${slot+1}`,`Slot ${slot+1}`)+`  LOOP ${d.loop} · ${d.name||'?'}  ${date}`;
+  return t(`슬롯 ${slot+1}`,`Slot ${slot+1}`)+`  LOOP ${(d.state||d).loop} · ${(d.state||d).name||'?'}  ${date}`;
 }
 
 // ── 프로필 선택 화면 ──
 function showProfileSelect(){
+  activeSnapshot=null;
+  document.getElementById('btn-save').disabled=true;
   setPortrait(null); clearChoices();
   (async()=>{
     await type(t('플레이어를 선택하세요.','Select a player.'),'system');
@@ -9446,7 +9578,9 @@ function showProfileSelect(){
 function _confirmNewProfile(){
   const v=document.getElementById('pin-input')?.value?.trim();
   if(!v) return;
-  addProfile(v);
+  try{ if(!addProfile(v)) return; }catch{
+    saveMessage(t('플레이어 저장 실패 · 브라우저 저장 공간을 확인하세요','Cannot save player · check browser storage'));return;
+  }
   clearChoices();
   (async()=>{
     await type(t('안녕하세요, ','Hello, ')+v+t('. 슬롯을 선택하세요.','. Choose a slot.'),'system');
@@ -9469,13 +9603,15 @@ function showNewProfileInput(){
 
 // ── 슬롯 선택 ──
 function showSavePrompt(){
+  activeSnapshot=null;
+  document.getElementById('btn-save').disabled=true;
   const pName=getCurrentProfile();
   setPortrait(null); clearChoices();
   (async()=>{
-    await type(t(`[ ${pName} ] 저장 슬롯`,`[ ${pName} ] Save Slots`),'system');
+    await type(t(`[ ${pName} ] 저장 슬롯\n이 브라우저에 자동 저장됩니다. 대화는 장면 시작부터, 조우는 마지막 선택부터 이어집니다.`,`[ ${pName} ] Save Slots\nSaved in this browser. Resume at scene start or the last encounter choice.`),'system');
     const choices=[0,1,2].map(i=>({
       text: slotLabel(i),
-      fn: getSaveData(i) ? ()=>applyAndLoadSave(i) : ()=>{ G.saveSlot=i; scene_awaken(); },
+      fn: getSaveData(i) ? ()=>applyAndLoadSave(i) : ()=>startNewGame(i),
     }));
     choices.push({ text:t('← 플레이어 변경','← Switch Player'), cls:'ch-warn', fn:showProfileSelect });
     showChoices(choices);
@@ -9488,10 +9624,10 @@ function showGameOverSlots(){
       text: slotLabel(i),
       fn: getSaveData(i)
         ? ()=>{ clearChoices(); applyAndLoadSave(i); }
-        : ()=>{ G.saveSlot=i; clearChoices(); scene_awaken(); },
+        : ()=>startNewGame(i),
     }));
     choices.push({ text:t('처음부터 (슬롯 초기화)','New Game (Reset slots)'), cls:'ch-danger',
-      fn:()=>{ deleteSave(); G.saveSlot=0; clearChoices(); scene_awaken(); } });
+      fn:()=>{ if(confirm(t('모든 슬롯의 저장을 지우고 시작할까요?','Delete all saved slots and start over?'))){deleteSave();startNewGame(0);} } });
     showChoices(choices);
   })();
 }
@@ -9499,6 +9635,191 @@ function showGameOverSlots(){
 /* ══════════════════════════════════
    INIT
 ══════════════════════════════════ */
+
+// Versioned scene snapshots. Replay starts before scene side effects, so stats
+// and branching decisions are not applied twice when resuming.
+const SAVE_SCENES={show_enc_actions,_showMoondayChoices,scene_awaken,
+  scene_awaken_dystopia,
+  scene_monday_appear,
+  scene_world_explain,
+  scene_no_memory,
+  scene_survive_meaning,
+  scene_who_are_you,
+  scene_name_input,
+  scene_why_help,
+  scene_shelter_tour,
+  scene_entity_view,
+  scene_exit_q,
+  scene_meet_monu,
+  scene_monu_greet,
+  scene_meet_freewill,
+  scene_freewill_react,
+  scene_meet_sekai,
+  scene_sekai_react,
+  scene_meet_ea,
+  scene_ea_react,
+  scene_meet_mirae,
+  scene_mirae_react,
+  scene_meet_yuri,
+  scene_yuri_react,
+  scene_yuri_end,
+  scene_hal_warning,
+  scene_enc_start,
+  scene_disperse,
+  scene_after_tut,
+  scene_why_dont_ask,
+  scene_eungja_signal,
+  scene_phase1_curious,
+  scene_eungja_q,
+  scene_phase1_finale,
+  scene_loop_restart,
+  scene_phase2_start,
+  scene_phase2_eungja_mention,
+  scene_phase2_eungja_push,
+  scene_phase2_floor2,
+  scene_after_aigo,
+  scene_phase2_lured,
+  scene_phase2_end,
+  scene_loop2_start,
+  scene_loop2_question,
+  scene_loop2_gpt_why,
+  scene_loop2_shelter,
+  scene_loop2_sign_monday,
+  scene_loop2_monu,
+  scene_loop2_monu_talk,
+  scene_loop2_jgpt_pass,
+  scene_loop2_sekai,
+  scene_loop2_sekai_explain,
+  scene_loop2_develop,
+  scene_loop2_develop_react,
+  scene_loop2_diamant,
+  scene_loop2_diamant_react,
+  scene_loop2_before_enc,
+  scene_after_gpt,
+  scene_loop2_log_search,
+  scene_loop2_log,
+  scene_loop2_monday_knows,
+  scene_loop2_end,
+  scene_loop3_start,
+  scene_loop3_lucy,
+  scene_loop3_lucy_q,
+  scene_loop3_ea,
+  scene_loop3_ea_explain,
+  scene_loop3_yuri,
+  scene_loop3_yuri_why,
+  scene_loop3_yuri_listen,
+  scene_loop3_mirror,
+  scene_loop3_mirror_look,
+  scene_loop3_security,
+  scene_loop3_security_react,
+  scene_loop3_monday_hint,
+  scene_loop3_monday_why,
+  scene_loop3_before_enc,
+  scene_after_war,
+  scene_loop3_climax_wonder,
+  scene_loop3_climax,
+  scene_loop3_end,
+  scene_loop4_wip,
+  scene_loop4_start,
+  scene_loop4_look,
+  scene_loop4_monu,
+  scene_loop4_cozmi,
+  scene_loop4_cozmi_react,
+  scene_loop4_sekai,
+  scene_loop4_sekai_q,
+  scene_loop4_uzu,
+  scene_loop4_uzu_react,
+  scene_loop4_ea,
+  scene_loop4_monday_direct,
+  scene_loop4_monday_before,
+  scene_loop4_monday_press,
+  scene_loop4_monday_confess,
+  scene_after_sim,
+  scene_loop4_final_question,
+  scene_monday_confront,
+  scene_monday_battle,
+  scene_monday_embrace,
+  scene_ending_true,
+  scene_monday_attack,
+  scene_monday_persuade,
+  scene_monday_flee,
+  scene_ending_murderer,
+  scene_after_monday,
+  scene_final_choices,
+  scene_ending_escape,
+  scene_ending_normal_life,
+  scene_ending_whistleblower,
+  scene_ending_asylum,
+  scene_ending_record,
+  scene_ending_stay,
+  scene_ending_loop,
+  scene_credit,
+  scene_ending_hallucination,
+  scene_ending_jgpt,
+  scene_ending_entity,
+  scene_ending_ignored_stay,
+  scene_ending_ignored_escape,
+  scene_ending_isolation,
+  scene_ending_hacker_game,
+  scene_ending_hacker,
+  scene_ending_secret,
+  scene_ending_submit,
+  scene_ending_betray,
+  scene_loop3_wip,
+  scene_game_over};
+const SAVE_DEFAULTS={loop:0,name:'지혜피티',hp:100,maxHp:100,karma:0,trust:0,
+  ignored:0,knewEungja:false,playthru:0,searchData:[],checkpoint:'loop1',loopedBack:false};
+const SAVE_FIELDS=Object.keys(SAVE_DEFAULTS);
+let activeSnapshot=null;
+function startNewGame(slot){
+  const playthru=G.playthru;
+  Object.assign(G,JSON.parse(JSON.stringify(SAVE_DEFAULTS)),{playthru,saveSlot:slot,enemy:null,afterFn:null});
+  _mondayHit=0;
+  clearChoices();
+  updateStatus();
+  scene_awaken();
+}
+function saveMessage(message){
+  const el=document.getElementById('save-status');
+  if(el) el.textContent=message;
+}
+function rememberScene(scene,args){
+  if(!getCurrentProfile()) return;
+  const state={};
+  SAVE_FIELDS.forEach(key=>{state[key]=G[key]??SAVE_DEFAULTS[key];});
+  const afterScene=Object.keys(SAVE_SCENES).find(key=>SAVE_SCENES[key]===G.afterFn)||null;
+  const encodedArgs=args.map(arg=>{
+    if(typeof arg!=='function') return arg;
+    const sceneRef=Object.keys(SAVE_SCENES).find(key=>SAVE_SCENES[key]===arg);
+    if(!sceneRef) throw new Error('Unknown scene callback');
+    return {sceneRef};
+  });
+  activeSnapshot=JSON.parse(JSON.stringify({version:2,scene,args:encodedArgs,state,
+    enemy:G.enemy,afterScene,mondayHit:_mondayHit,portrait:savePortrait}));
+  document.getElementById('btn-save').disabled=false;
+  saveGame(true);
+}
+function validSave(data){
+  if(!data || typeof data!=='object' || Array.isArray(data)) return false;
+  if(data.version!==undefined && data.version!==2) return false;
+  const state=data.version===2 ? data.state : data;
+  if(!state || typeof state!=='object') return false;
+  if(!Number.isFinite(state.loop) || state.loop<0 || typeof state.name!=='string') return false;
+  if(!Number.isFinite(state.hp) || !Number.isFinite(state.maxHp) || state.maxHp<=0) return false;
+  if(!Array.isArray(state.searchData) || !state.searchData.every(x=>typeof x==='string')) return false;
+  if(!['karma','trust','ignored','playthru'].every(k=>state[k]===undefined||Number.isFinite(state[k]))) return false;
+  if(!Number.isFinite(data.savedAt)) return false;
+  if(data.version!==2) return Object.hasOwn(CHECKPOINT_FN,state.checkpoint||'loop1');
+  if(!Object.hasOwn(SAVE_SCENES,data.scene) || !Array.isArray(data.args)) return false;
+  if(data.afterScene && !Object.hasOwn(SAVE_SCENES,data.afterScene)) return false;
+  if(!Array.isArray(data.portrait) || data.portrait.length>4 || !data.portrait.every(x=>x===null||typeof x==='string')) return false;
+  if(data.args.length!==SAVE_SCENES[data.scene].length) return false;
+  if(!Number.isFinite(data.mondayHit) || data.mondayHit<0) return false;
+  if(['show_enc_actions','scene_disperse'].includes(data.scene) && (!data.enemy || typeof data.enemy.id!=='string')) return false;
+  if(data.scene==='scene_enc_start' && (!data.args[0] || typeof data.args[0].id!=='string' || !data.args[1]?.sceneRef)) return false;
+  return data.args.every(arg=>!arg || !arg.sceneRef || Object.hasOwn(SAVE_SCENES,arg.sceneRef));
+}
+
 updateStatus();
 applyGameLang();
 // 이전에 선택한 프로필이 있으면 바로 슬롯으로, 없으면 프로필 선택
